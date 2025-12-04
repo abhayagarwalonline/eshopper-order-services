@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="eshopper-order-fulfillment-process-api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="eshopper-order-fulfillment-process-api-config" api="resource::ef300b31-2ec5-4359-91d0-47c4d4ab1f9c:eshopper-order-fulfillment-process-api:1.0.1:raml:zip:eshopper-order-fulfillment-process-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <flow name="eshopper-order-fulfillment-process-api-main">
+        <http:listener config-ref="eshopper-order-fulfillment-process-api-httpListenerConfig" path="/eshopper/order/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="eshopper-order-fulfillment-process-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\status\(id):application\json:eshopper-order-fulfillment-process-api-config">
+		<ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id">attributes.uriParams.'id'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <logger level="INFO" doc:name="Logger" doc:id="d9cfee08-17b0-46b9-92b5-e56ce83c034a" message="EShopper Order Status API called , id is #[vars.id]" />
+		<ee:transform doc:name="Transform Message" doc:id="99033066-b734-4826-94af-05eb56ed82b9" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var statusOptionInt=round(randomInt(8))
+var randomIndex = round(randomInt(8))
+var shipment_status_options = [{
+	status: "CREATED",
+	description: "Order is created and is yet to be packed"
+}, {
+	status: "BEING_PACKED",
+	description: "Payment has been verified, and the Order is being packed at warehouse"
+}, {
+	status: "PICKUP",
+	description: "Order is picked up by Carrier from the warehouse"
+}, {
+	status: "IN_TRANSIT",
+	description: "The carrier has picked up the Order, and it is moving through the logistics network towards its destination."
+}, {
+	status: "OUT_FOR_DELIVERY",
+	description: "The package has been loaded onto a local delivery vehicle and is on its way to the final address"
+}, {
+	status: "DELAYED",
+	description: "Order delayed due to severe weather conditions in midway. Expected delay: 6 hours"
+}, {
+	status: "DELIVERED",
+	description: "The Order has successfully reached its final destination and been received"
+},]
+var carrierNames = ["UPS", "FedEx", "Amazon Logistics", "DHL"]
+---
+{
+	"EShopperOrderStatus": {
+		orderid: vars.id,
+		status: (shipment_status_options[statusOptionInt]).status,
+		statusDescription: (shipment_status_options[statusOptionInt]).description,
+		"currency": "USD",
+		shipmentId: (randomInt(100000) as String)
+//		"shippingAddress": {
+//			"firstName": "JOE",
+//			"lastName": "SMITH",
+//			"address1": "500 Oracle Drive",
+//			"city": "Redwood Shores",
+//			"state": "CA",
+//			"postalCode": "94065",
+//			"country": "US"
+//		},
+//		trackingNumber: "TRK" ++ (randomInt(100000000) as String),
+//		"Item": [{
+//			"quantity": randomInt(100) as String,
+//			"ItemCode": "ITM" ++ (randomInt(10000) as String)
+//		},
+//          {
+//			"quantity": randomInt(100) as String,
+//			"ItemCode": "ITM" ++ (randomInt(10000) as String)
+//		}]
+	}
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" message="EShopper Order Status API end , response is #[payload]" />
+    </flow>
+    <flow name="post:\cancel\(id):application\json:eshopper-order-fulfillment-process-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="id">attributes.uriParams.'id'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <logger level="INFO" doc:name="Logger" doc:id="8ed14e1b-0854-47ac-8202-814669dbc1f4" message="EShopper Order Cancel API called , id is #[vars.id]"/>
+		<ee:transform doc:name="Transform Message" doc:id="77c9fe25-aadb-4f81-a4ed-ad28ee4b356f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var statusOptionInt=round(randomInt(8))
+var randomIndex = round(randomInt(8))
+var shipment_status_options = [{
+	status: "CREATED",
+	description: "Order is created and is yet to be packed"
+}, {
+	status: "BEING_PACKED",
+	description: "Payment has been verified, and the Order is being packed at warehouse"
+}, {
+	status: "PICKUP",
+	description: "Order is picked up by Carrier from the warehouse"
+}, {
+	status: "IN_TRANSIT",
+	description: "The carrier has picked up the Order, and it is moving through the logistics network towards its destination."
+}, {
+	status: "OUT_FOR_DELIVERY",
+	description: "The package has been loaded onto a local delivery vehicle and is on its way to the final address"
+}, {
+	status: "DELAYED",
+	description: "Order delayed due to severe weather conditions in midway. Expected delay: 6 hours"
+}, {
+	status: "DELIVERED",
+	description: "The Order has successfully reached its final destination and been received"
+},]
+var carrierNames = ["UPS", "FedEx", "Amazon Logistics", "DHL"]
+---
+{
+	"EShopperOrderStatus": {
+		orderid: vars.id,
+		status: "CANCELLED",
+		"reason": "Customer requested cancellation before dispatch",
+		"currency": "USD",
+		shipmentId: (randomInt(100000) as String),
+	}
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" message="post:\cancel\(id):application\json:eshopper-order-fulfillment-process-api-config" />
+    </flow>
+</mule>
